@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PanduwestPoss - Office Stationery Management</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Dexie.js CDN -->
+  <script src="https://unpkg.com/dexie@latest/dist/dexie.js"></script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f5f6ff',
+              100: '#eceeff',
+              200: '#dcdfff',
+              300: '#c5c9ff',
+              400: '#a4a6ff',
+              500: '#7c7cff',
+              600: '#5c53ff',
+              700: '#4a3dfb',
+              800: '#3d32ce',
+              900: '#342bab',
+              950: '#1f1966',
+            },
+          }
+        }
+      }
+    }
+  </script>
+
+  <style type="text/css">
+    /* Custom Scrollbar for premium feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: white;
+        color: black;
+        font-size: 12pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-container {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+  <!-- Main App Container (Hidden when logged out) -->
+  <div id="app-container" class="w-full min-h-screen flex flex-col md:flex-row hidden">
+
+  <!-- Print-Only Header -->
+  <div class="hidden print-only w-full mb-6 p-4 border-b-2 border-slate-300">
+    <div class="flex justify-between items-center">
+      <div class="flex items-center gap-4">
+        <img src="logo.jpg" alt="Logo" class="w-16 h-16 rounded-full object-cover">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">PanduwestPoss</h1>
+          <p class="text-xs text-slate-500 font-medium">Divisional Secretariat - Panduwasnuwara West</p>
+          <p class="text-[10px] text-slate-400">Office Stationery Inventory & Audit Report</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <p class="text-sm font-semibold" id="print-date">Date: </p>
+        <p class="text-xs text-slate-500 font-medium">Generated locally from Offline DB</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar Navigation (Hidden on Print) -->
+  <aside class="no-print w-full md:w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0 border-r border-slate-800 shadow-xl">
+    <!-- Brand Info -->
+    <div class="p-6 border-b border-slate-800 flex items-center gap-3">
+      <img src="logo.jpg" alt="Logo" class="w-10 h-10 rounded-full object-cover border border-slate-700 shadow-md">
+      <div>
+        <h2 class="text-lg font-bold bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent leading-none">PanduwestPoss</h2>
+        <span class="text-[10px] text-brand-400 font-semibold tracking-wider uppercase">Local Office POS</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex-1 px-4 py-6 space-y-1">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 bg-brand-600 text-white shadow-md shadow-brand-600/10">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>Dashboard</span>
+      </button>
+
+      <button onclick="switchTab('inventory')" id="tab-inventory" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">
+        <i data-lucide="package-search" class="w-5 h-5"></i>
+        <span>Manage Inventory</span>
+      </button>
+
+      <button onclick="switchTab('transactions')" id="tab-transactions" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">
+        <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+        <span>Issue & Restock</span>
+      </button>
+
+      <button onclick="switchTab('reports')" id="tab-reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">
+        <i data-lucide="file-bar-chart-2" class="w-5 h-5"></i>
+        <span>Reports & Logs</span>
+      </button>
+
+      <button onclick="switchTab('users')" id="tab-users" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 hidden">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span>Manage Users</span>
+      </button>
+    </nav>
+
+    <!-- Footer System Status & Logout -->
+    <div class="p-6 border-t border-slate-800 bg-slate-950/40 space-y-4">
+      <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-semibold transition">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span>Sign Out</span>
+      </button>
+      <div class="text-[10px] text-slate-500">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-slate-400 font-semibold">Local DB Connected</span>
+        </div>
+        <p>Data saved locally in browser.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <main class="flex-1 flex flex-col min-w-0 bg-slate-50 print-container">
+    <!-- Top Header Bar (Hidden on Print) -->
+    <header class="no-print bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+      <div class="flex items-center gap-4">
+        <h1 id="page-title" class="text-xl font-bold text-slate-900 tracking-tight">Dashboard Overview</h1>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-right hidden sm:block leading-tight">
+          <p id="live-time" class="text-sm font-semibold text-slate-700">Loading time...</p>
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold font-mono">POS Terminal</p>
+        </div>
+        <!-- User Profile Badge -->
+        <div class="flex items-center gap-2.5 px-3 py-1.5 bg-slate-100 rounded-xl border border-slate-200/80">
+          <div class="w-7 h-7 bg-brand-600 text-white rounded-lg flex items-center justify-center font-bold text-xs shadow-md shadow-brand-600/10" id="user-badge-initial">
+            A
+          </div>
+          <div class="text-left hidden xs:block leading-tight">
+            <p id="user-badge-name" class="text-xs font-bold text-slate-800">Admin</p>
+            <p id="user-badge-role" class="text-[9px] text-slate-400 font-semibold uppercase">Administrator</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 p-6 overflow-y-auto max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- ==================== DASHBOARD VIEW ==================== -->
+      <section id="view-dashboard" class="space-y-6">
+        <!-- KPI Cards Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- Total Items Card -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Stationery Items</span>
+              <p id="kpi-total-items" class="text-3xl font-extrabold text-slate-900">0</p>
+            </div>
+            <div class="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600">
+              <i data-lucide="layers" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <!-- In Stock Card -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">In Stock / Available</span>
+              <p id="kpi-available-items" class="text-3xl font-extrabold text-emerald-600">0</p>
+            </div>
+            <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+              <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <!-- Low Stock Card -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Low Stock Threshold</span>
+              <p id="kpi-low-stock" class="text-3xl font-extrabold text-amber-500">0</p>
+            </div>
+            <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-500">
+              <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <!-- Out of Stock Card -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Out of Stock</span>
+              <p id="kpi-out-of-stock" class="text-3xl font-extrabold text-rose-600">0</p>
+            </div>
+            <div class="w-12 h-12 bg-rose-50 rounded-xl flex items-center justify-center text-rose-600">
+              <i data-lucide="x-circle" class="w-6 h-6"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Warning & Critical Stock Banner (Dynamic alert trigger) -->
+        <div id="alert-banner" class="hidden p-4 rounded-xl border flex items-start gap-3 bg-amber-50 border-amber-200 text-amber-800">
+          <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5 text-amber-600"></i>
+          <div>
+            <h4 class="font-bold text-sm">Stationery Stock Warning</h4>
+            <p class="text-xs mt-0.5 text-amber-700" id="alert-banner-text">Some items have fallen below their minimum reorder levels or are out of stock. Please restock soon.</p>
+          </div>
+        </div>
+
+        <!-- Dashboard Tables Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left: Stock Alert Checklist -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col p-6 lg:col-span-2">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                <i data-lucide="bell-ring" class="w-5 h-5 text-brand-500"></i>
+                Stock Alert & Actions Required
+              </h3>
+              <span class="text-xs font-medium text-slate-400">Items needing attention</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-100 text-slate-400 font-semibold">
+                    <th class="pb-3 font-semibold">Stationery Item</th>
+                    <th class="pb-3 font-semibold">Category</th>
+                    <th class="pb-3 font-semibold">Stock status</th>
+                    <th class="pb-3 font-semibold text-right">Available Qty</th>
+                    <th class="pb-3 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-alert-table-body" class="divide-y divide-slate-50">
+                  <!-- Generated dynamically in app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right: Quick Activity Log -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
+            <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2 mb-4">
+              <i data-lucide="history" class="w-5 h-5 text-brand-500"></i>
+              Recent Transactions
+            </h3>
+            <div class="flex-1 space-y-4 overflow-y-auto max-h-[300px] pr-1" id="dashboard-activity-list">
+              <!-- Generated dynamically in app.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MANAGE INVENTORY VIEW ==================== -->
+      <section id="view-inventory" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left: Add New Stationery Item Form -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit">
+            <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2 mb-4">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-brand-500"></i>
+              Add New Stationery
+            </h3>
+            <form id="add-item-form" class="space-y-4">
+              <div>
+                <label for="add-name" class="block text-xs font-semibold text-slate-500 mb-1">Item Name</label>
+                <input type="text" id="add-name" required placeholder="e.g., A4 Copy Paper, Marker Pens" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label for="add-category" class="block text-xs font-semibold text-slate-500 mb-1">Category</label>
+                  <select id="add-category" class="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                    <option value="Paper">Paper</option>
+                    <option value="Pens">Pens</option>
+                    <option value="Files">Files</option>
+                    <option value="Desk Supplies">Desk Supplies</option>
+                    <option value="Equipment">Equipment</option>
+                    <option value="Notes">Notes</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="add-unit" class="block text-xs font-semibold text-slate-500 mb-1">Unit of Measure</label>
+                  <input type="text" id="add-unit" required placeholder="e.g., Box, Ream, Pcs" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label for="add-stock" class="block text-xs font-semibold text-slate-500 mb-1">Initial Stock</label>
+                  <input type="number" id="add-stock" required min="0" value="0" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                </div>
+                <div>
+                  <label for="add-reorder" class="block text-xs font-semibold text-slate-500 mb-1">Reorder Level</label>
+                  <input type="number" id="add-reorder" required min="0" value="5" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                </div>
+              </div>
+
+              <button type="submit" class="w-full text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white py-3 rounded-xl shadow-lg shadow-brand-500/10 hover:shadow-brand-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>Register Stationery Item</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Right: Master Inventory List -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:col-span-2 flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                <i data-lucide="list" class="w-5 h-5 text-brand-500"></i>
+                Inventory Master Registry
+              </h3>
+              <span class="text-xs font-medium text-slate-400" id="registry-count">0 items registered</span>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-100 text-slate-400 font-semibold">
+                    <th class="pb-3 font-semibold">Name</th>
+                    <th class="pb-3 font-semibold">Category</th>
+                    <th class="pb-3 font-semibold">Stock Status</th>
+                    <th class="pb-3 font-semibold text-right">Stock Level</th>
+                    <th class="pb-3 font-semibold text-right">Reorder Min</th>
+                    <th class="pb-3 font-semibold text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-body" class="divide-y divide-slate-50">
+                  <!-- Generated dynamically in app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ISSUE & RESTOCK (TRANSACTIONS) VIEW ==================== -->
+      <section id="view-transactions" class="hidden space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Issue Card (Stock Out) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-900 text-lg">Issue Stationery (Stock Out)</h3>
+                <p class="text-xs text-slate-400">Dispense stock to personnel or departments</p>
+              </div>
+            </div>
+
+            <form id="issue-stock-form" class="space-y-4">
+              <div>
+                <label for="issue-item-select" class="block text-xs font-semibold text-slate-500 mb-1">Select Stationery Item</label>
+                <select id="issue-item-select" required class="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                  <!-- Loaded dynamically in app.js -->
+                </select>
+                <!-- Interactive remaining stock check indicator -->
+                <p id="issue-item-stock-helper" class="text-xs text-slate-400 mt-1 font-medium hidden">Available stock: <span id="issue-helper-stock">0</span> <span id="issue-helper-unit">units</span></p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="issue-qty" class="block text-xs font-semibold text-slate-500 mb-1">Quantity to Issue</label>
+                  <input type="number" id="issue-qty" required min="1" placeholder="Enter amount" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                </div>
+                <div>
+                  <label for="issue-recipient" class="block text-xs font-semibold text-slate-500 mb-1">Department / Officer Name</label>
+                  <input type="text" id="issue-recipient" required placeholder="e.g., HR, John Doe" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                </div>
+              </div>
+
+              <button type="submit" class="w-full text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-xl shadow-lg shadow-rose-500/10 hover:shadow-rose-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                <span>Complete Issue Transaction</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Restock Card (Stock In) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="truck" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-900 text-lg">Restock Inventory (Stock In)</h3>
+                <p class="text-xs text-slate-400">Increase levels of currently registered items</p>
+              </div>
+            </div>
+
+            <form id="restock-form" class="space-y-4">
+              <div>
+                <label for="restock-item-select" class="block text-xs font-semibold text-slate-500 mb-1">Select Stationery Item</label>
+                <select id="restock-item-select" required class="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                  <!-- Loaded dynamically in app.js -->
+                </select>
+                <p id="restock-item-stock-helper" class="text-xs text-slate-400 mt-1 font-medium hidden">Current stock: <span id="restock-helper-stock">0</span> <span id="restock-helper-unit">units</span></p>
+              </div>
+
+              <div>
+                <label for="restock-qty" class="block text-xs font-semibold text-slate-500 mb-1">Quantity Added</label>
+                <input type="number" id="restock-qty" required min="1" placeholder="Enter amount" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+              </div>
+
+              <button type="submit" class="w-full text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Complete Restock Transaction</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== REPORTS & AUDIT VIEW ==================== -->
+      <section id="view-reports" class="hidden space-y-6">
+        <!-- Reports Control Toolbar -->
+        <div class="no-print bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <!-- Search bar -->
+            <div class="relative w-full sm:w-60">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i data-lucide="search" class="h-4 w-4 text-slate-400"></i>
+              </span>
+              <input type="text" id="report-search" placeholder="Search by name..." class="pl-9 pr-4 py-2 text-sm w-full rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+            </div>
+
+            <!-- Category filter -->
+            <select id="report-filter-category" class="text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+              <option value="All">All Categories</option>
+              <option value="Paper">Paper</option>
+              <option value="Pens">Pens</option>
+              <option value="Files">Files</option>
+              <option value="Desk Supplies">Desk Supplies</option>
+              <option value="Equipment">Equipment</option>
+              <option value="Notes">Notes</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <!-- Status filter -->
+            <select id="report-filter-status" class="text-sm px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+              <option value="All">All Stock Levels</option>
+              <option value="Out of Stock">Out of Stock</option>
+              <option value="Low Stock">Low Stock</option>
+              <option value="Available">Available</option>
+            </select>
+          </div>
+
+          <!-- Report Export Options -->
+          <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+            <button onclick="window.print()" class="text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl shadow-lg shadow-brand-500/10 hover:shadow-brand-500/20 active:scale-[0.98] transition flex items-center gap-2">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Print/Export PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Master Report Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+              <i data-lucide="file-text" class="w-5 h-5 text-brand-500"></i>
+              Stationery Stock Status Report
+            </h3>
+            <span class="text-xs font-semibold text-slate-400 no-print" id="report-timestamp">Timestamp</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50/50">
+                  <th class="p-3 font-semibold rounded-l-xl">ID</th>
+                  <th class="p-3 font-semibold">Stationery Item</th>
+                  <th class="p-3 font-semibold">Category</th>
+                  <th class="p-3 font-semibold">Stock Status</th>
+                  <th class="p-3 font-semibold text-right">Current Stock</th>
+                  <th class="p-3 font-semibold text-right">Reorder Level</th>
+                  <th class="p-3 font-semibold rounded-r-xl">Unit</th>
+                </tr>
+              </thead>
+              <tbody id="report-table-body" class="divide-y divide-slate-100">
+                <!-- Generated dynamically in app.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Print-Only signature block -->
+          <div class="hidden print-only mt-16 grid grid-cols-2 gap-12 text-center text-xs">
+            <div class="space-y-12">
+              <div class="border-b border-slate-400 mx-auto w-48"></div>
+              <p class="font-semibold text-slate-600">Prepared By (Stores Officer)</p>
+            </div>
+            <div class="space-y-12">
+              <div class="border-b border-slate-400 mx-auto w-48"></div>
+              <p class="font-semibold text-slate-600">Approved By (Dept Head / Auditor)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transaction Audit Log Card (Hidden on Print) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col no-print mt-6">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+              <i data-lucide="receipt" class="w-5 h-5 text-brand-500"></i>
+              System Transaction Audit Trail
+            </h3>
+            <span class="text-xs font-semibold text-slate-400">Full Actions Record</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50/50">
+                  <th class="p-3 font-semibold rounded-l-xl">ID</th>
+                  <th class="p-3 font-semibold">Date & Time</th>
+                  <th class="p-3 font-semibold">Stationery Item</th>
+                  <th class="p-3 font-semibold">Action</th>
+                  <th class="p-3 font-semibold text-right">Quantity</th>
+                  <th class="p-3 font-semibold">Recipient / Source</th>
+                  <th class="p-3 font-semibold rounded-r-xl">Performed By</th>
+                </tr>
+              </thead>
+              <tbody id="audit-log-table-body" class="divide-y divide-slate-100">
+                <!-- Generated dynamically in app.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MANAGE USERS VIEW ==================== -->
+      <section id="view-users" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left: Add New User Form -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit">
+            <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2 mb-4">
+              <i data-lucide="user-plus" class="w-5 h-5 text-brand-500"></i>
+              Register Staff User
+            </h3>
+            <form id="add-user-form" class="space-y-4">
+              <div>
+                <label for="user-username" class="block text-xs font-semibold text-slate-500 mb-1">Username</label>
+                <input type="text" id="user-username" required placeholder="e.g., officer_saman" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+              </div>
+
+              <div>
+                <label for="user-password" class="block text-xs font-semibold text-slate-500 mb-1">Password</label>
+                <input type="password" id="user-password" required placeholder="Enter login password" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+              </div>
+
+              <div>
+                <label for="user-role" class="block text-xs font-semibold text-slate-500 mb-1">System Role</label>
+                <select id="user-role" class="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                  <option value="Officer" selected>Officer (Standard POS access)</option>
+                  <option value="Admin">Admin (Full privileges)</option>
+                </select>
+              </div>
+
+              <button type="submit" class="w-full text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white py-3 rounded-xl shadow-lg shadow-brand-500/10 hover:shadow-brand-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                <i data-lucide="user-check" class="w-4 h-4"></i>
+                <span>Create User Account</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Right: Registered Users list -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:col-span-2 flex flex-col">
+            <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2 mb-4">
+              <i data-lucide="users" class="w-5 h-5 text-brand-500"></i>
+              System User Accounts
+            </h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-100 text-slate-400 font-semibold">
+                    <th class="pb-3 font-semibold">Username</th>
+                    <th class="pb-3 font-semibold">Role</th>
+                    <th class="pb-3 font-semibold text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body" class="divide-y divide-slate-50">
+                  <!-- Generated dynamically in app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+  </div> <!-- End #app-container -->
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="login-container" class="w-full min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 p-4">
+    <div class="bg-slate-900/60 border border-slate-800/80 backdrop-blur-md rounded-3xl p-8 max-w-md w-full text-center space-y-6 shadow-2xl shadow-indigo-950/20 animate-in fade-in duration-300">
+      <!-- Logo & Branding -->
+      <div class="space-y-3">
+        <img src="logo.jpg" alt="PanduwestPoss Logo" class="w-20 h-20 rounded-full mx-auto object-cover border-2 border-brand-500 shadow-lg shadow-brand-500/20">
+        <div>
+          <h1 class="text-2xl font-extrabold text-white tracking-tight">PanduwestPoss</h1>
+          <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider mt-1">Divisional Secretariat - Panduwasnuwara West</p>
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-4 text-left">
+        <div>
+          <label for="login-username" class="block text-xs font-semibold text-slate-400 mb-1">Username</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i data-lucide="user" class="h-4 w-4 text-slate-500"></i>
+            </span>
+            <input type="text" id="login-username" required placeholder="Enter username" class="pl-10 pr-4 py-3 text-sm w-full bg-slate-950/50 border border-slate-800 text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-400 mb-1">Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <i data-lucide="lock" class="h-4 w-4 text-slate-500"></i>
+            </span>
+            <input type="password" id="login-password" required placeholder="Enter password" class="pl-10 pr-4 py-3 text-sm w-full bg-slate-950/50 border border-slate-800 text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+          </div>
+        </div>
+
+        <!-- Inline Error Banner -->
+        <div id="login-error-banner" class="hidden p-3 rounded-xl border border-rose-900/50 bg-rose-950/40 text-rose-300 text-xs flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4.5 h-4.5 shrink-0 text-rose-400 animate-bounce"></i>
+          <span id="login-error-message">Invalid credentials. Please try again.</span>
+        </div>
+
+        <button type="submit" class="w-full text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white py-3 rounded-xl shadow-lg shadow-brand-500/10 hover:shadow-brand-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Login</span>
+        </button>
+      </form>
+
+      <p class="text-[10px] text-slate-500">PanduwestPoss Stationery Management System v1.0.0 • Local Offline DB Secure</p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT STATIONERY ITEM (No-Print) ==================== -->
+  <div id="edit-modal" class="no-print hidden fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4 relative animate-in fade-in zoom-in-95 duration-200">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+          <i data-lucide="pencil" class="w-5 h-5 text-brand-500"></i>
+          Edit Stationery Item
+        </h3>
+        <button onclick="closeEditModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="edit-item-form" class="space-y-4">
+        <input type="hidden" id="edit-id">
+
+        <div>
+          <label for="edit-name" class="block text-xs font-semibold text-slate-500 mb-1">Item Name</label>
+          <input type="text" id="edit-name" required placeholder="e.g., Ring Binder" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="edit-category" class="block text-xs font-semibold text-slate-500 mb-1">Category</label>
+            <select id="edit-category" class="w-full text-sm px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+              <option value="Paper">Paper</option>
+              <option value="Pens">Pens</option>
+              <option value="Files">Files</option>
+              <option value="Desk Supplies">Desk Supplies</option>
+              <option value="Equipment">Equipment</option>
+              <option value="Notes">Notes</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-unit" class="block text-xs font-semibold text-slate-500 mb-1">Unit</label>
+            <input type="text" id="edit-unit" required class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-reorder" class="block text-xs font-semibold text-slate-500 mb-1">Reorder Level (Alert Limit)</label>
+          <input type="number" id="edit-reorder" required min="0" class="w-full text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+        </div>
+
+        <div class="flex gap-3 justify-end pt-2">
+          <button type="button" onclick="closeEditModal()" class="text-sm font-semibold border border-slate-200 hover:bg-slate-50 text-slate-600 px-4 py-2.5 rounded-xl transition">
+            Cancel
+          </button>
+          <button type="submit" class="text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl shadow-lg shadow-brand-500/10 hover:shadow-brand-500/20 transition flex items-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Interaction Scripts -->
+  <script src="database.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

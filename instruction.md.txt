@@ -1,0 +1,87 @@
+# Project Document: Office Stationery Management & POS System
+
+## 1. Project Overview
+This project aims to develop a lightweight, local-first **Office Stationery Management and Point of Sale (POS) System**. The system will run directly in a web browser without requiring a complex backend server or external internet-dependent databases. It is tailored for office environments to track stationery stock levels, issue items to departments/staff, monitor reorder thresholds, and generate stock reports.
+
+---
+
+## 2. Technology Stack
+To ensure simplicity, ease of deployment, and local data persistence, the system will use:
+* **HTML5:** Structure of the single-page application (SPA).
+* **Tailwind CSS (via CDN):** For a clean, modern, and responsive user interface layout.
+* **Vanilla JavaScript (ES6+):** For core business logic, DOM manipulation, and data handling.
+* **Dexie.js (IndexedDB Wrapper):** For storing data locally inside the browser. This ensures that data is saved even if the browser is closed or refreshed, completely offline.
+
+---
+
+## 3. Business & Functional Requirements
+
+### 3.1 Dashboard & Visual Alerts (Core Requirement)
+The dashboard provides a real-time summary of the office inventory. It must include an interactive table or card view displaying all stationery items with specific color-coded status alerts based on stock levels:
+
+| Stock Status condition | Visual Color Code | Tailwind CSS Classes (Suggested) |
+| :--- | :--- | :--- |
+| **Stock is exactly 0** (Out of stock) | **Red** | `bg-red-100 text-red-800` / Red Badge |
+| **Stock is $\le$ Reorder Level** (Low stock) | **Yellow** | `bg-yellow-100 text-yellow-800` / Yellow Badge |
+| **Stock is $>$ Reorder Level** (Available) | **Green** | `bg-green-100 text-green-800` / Green Badge |
+
+* **Summary Cards:** Total items, items out of stock (Red count), and low stock items (Yellow count) should be highlighted at the top of the dashboard.
+
+### 3.2 Inventory Management
+Users must be able to perform standard operations to manage items:
+* **Add New Item:** Fields required: Item Name, Category (e.g., Pens, Papers, Files), Initial Stock Quantity, Unit (e.g., Box, Pcs, Pack), and **Reorder Level** (minimum threshold).
+* **Edit Item:** Modify item details, specifically updating the reorder level or item name.
+* **Delete Item:** Remove an item from the system tracking.
+
+### 3.3 Stock Transactions (POS / Issuing & Restocking)
+* **Issue Items (Stock Out / POS):** A simple interface to issue items to specific officers or departments. The system must decrease the current stock by the specified amount. Prevent issuing quantities greater than the available stock.
+* **Restock Items (Stock In):** An interface to add newly purchased stock to existing items, increasing the current stock quantity.
+
+### 3.4 Reporting Capabilities
+* **Stock Report:** A dedicated view listing all items, their categories, current stock levels, reorder levels, and status.
+* **Filters:** Ability to filter reports by Category or Stock Status (All, Out of Stock, Low Stock, Available).
+* **Print/Export:** Basic browser print functionality styled nicely via Tailwind (`print:` utilities) to print out the inventory sheets or save them as a PDF.
+
+---
+
+## 4. Technical Requirements & Architecture
+
+### 4.1 Local Storage Database Schema (Dexie.js)
+The browser database will consist of two primary tables (stores):
+
+1.  **`items` Table:** Stores the master details of each stationery item.
+    * `id`: Auto-incremented primary key (`++id`)
+    * `name`: String
+    * `category`: String
+    * `currentStock`: Number
+    * `reorderLevel`: Number
+    * `unit`: String
+
+2.  **`transactions` Table:** Stores history of stock changes for transparency.
+    * `id`: Auto-incremented primary key (`++id`)
+    * `itemId`: Number (References items.id)
+    * `type`: String (`"IN"` for restocking, `"OUT"` for issuing)
+    * `quantity`: Number
+    * `departmentOrStaff`: String (Target department/person receiving the item)
+    * `date`: Timestamp/String
+
+### 4.2 Application UI Layout Structure
+The application should be structured cleanly using a sidebar navigation approach within a single index file or divided clean scripts:
+* **Sidebar Navigation:** Dashboard | Manage Inventory | Issue/Receive Stock | Reports
+* **Main Content Area:** Dynamically updates or toggles visibility based on the active tab selected in the sidebar.
+
+---
+
+## 5. Step-by-Step Implementation Instructions
+
+### Step 1: Set Up File Structure
+Create a single directory containing the following standard files:
+* `index.html` (Contains the layout, forms, and tables)
+* `database.js` (Initializes Dexie.js database and handles data queries)
+* `app.js` (Handles UI interactions, event listeners, and updates the view state)
+
+### Step 2: Include Dependencies in `index.html`
+Link Tailwind CSS and Dexie.js via secure CDN paths inside the `<head>` tag:
+```html
+<script src="[https://unpkg.com/dexie@latest/dist/dexie.js](https://unpkg.com/dexie@latest/dist/dexie.js)"></script>
+<script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>

@@ -1,0 +1,9 @@
+{
+  "name": "office-stationery-pos",
+  "version": "1.0.0",
+  "description": "Office Stationery Management & POS System",
+  "scripts": {
+    "dev": "npx http-server -p 8080"
+  },
+  "dependencies": {}
+}
